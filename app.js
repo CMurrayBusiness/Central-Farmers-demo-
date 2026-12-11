@@ -27,6 +27,7 @@ var query = '';
 var banner = null;
 var cartNote = '';
 var lastAddedId = '';
+var shouldReveal = false;
 var summaryOpen = false;
 
 var scanQueue = [];
@@ -207,6 +208,14 @@ function prettyDate(d) {
   return d.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
+    day: 'numeric',
+    year: 'numeric'
+  });
+}
+
+function shortDate(d) {
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
     day: 'numeric',
     year: 'numeric'
   });
@@ -552,6 +561,11 @@ function render() {
   renderCart();
   renderOwner();
   syncTabs();
+  if (shouldReveal) {
+    shouldReveal = false;
+    var fresh = document.querySelector('.line.is-new');
+    if (fresh && fresh.scrollIntoView) fresh.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 function renderBanner() {
@@ -583,14 +597,15 @@ function renderResults() {
   var heading = document.getElementById('results-heading');
   var q = query.trim();
   if (!q) {
-    heading.textContent = 'Matches';
-    box.innerHTML = '<p class="empty">Type in the box, or tap a barcode above.</p>';
+    heading.hidden = true;
+    box.innerHTML = '';
     return;
   }
   var matches = searchProducts(state.products, q);
+  heading.hidden = false;
   heading.textContent = matches.length === 1 ? '1 match' : matches.length + ' matches';
   if (!matches.length) {
-    box.innerHTML = '<p class="empty">Nothing matches “' + esc(q) + '”. Try a shorter word.</p>';
+    box.innerHTML = '<p class="empty">No matches</p>';
     return;
   }
   var html = [];
@@ -625,20 +640,20 @@ function renderCart() {
   var totals = ticketTotals(details);
   var lines = '';
   if (!details.length) {
-    lines = '<p class="empty">Nothing here yet. Search or scan to start a sale.</p>';
+    lines = '<p class="empty">No items</p>';
   } else {
     for (var i = 0; i < details.length; i++) lines += cartLine(details[i]);
   }
+  var check = '<svg class="check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.2 8.4 L6.4 11.6 L12.8 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
   var pays = '';
   for (var p = 0; p < PAYMENTS.length; p++) {
-    var pressed = state.payment === PAYMENTS[p].id ? 'true' : 'false';
-    pays += '<button type="button" data-action="pay" data-pay="' + PAYMENTS[p].id + '" aria-pressed="' + pressed + '">' + esc(PAYMENTS[p].label) + '</button>';
+    var pressed = state.payment === PAYMENTS[p].id;
+    pays += '<button type="button" data-action="pay" data-pay="' + PAYMENTS[p].id + '" aria-pressed="' + (pressed ? 'true' : 'false') + '">' +
+      (pressed ? check : '') + esc(PAYMENTS[p].label) + '</button>';
   }
   var disabled = details.length ? '' : ' disabled';
   document.getElementById('cart').innerHTML =
-    '<h2 class="h-label h-amber">This sale</h2>' +
-    '<p class="hint">Tap + or −. You don’t have to click into a box.</p>' +
-    '<p class="cart-note">' + esc(cartNote) + '</p>' +
+    '<h2 class="h-label">Current sale</h2>' +
     '<div class="cart-lines">' + lines + '</div>' +
     '<div class="cart-foot">' +
       '<div class="totals">' +
@@ -646,16 +661,16 @@ function renderCart() {
         '<div><span>KY sales tax 6%</span><span>' + money(totals.tax) + '</span></div>' +
         '<div class="grand"><span>Total</span><span>' + money(totals.total) + '</span></div>' +
       '</div>' +
-      '<div class="pay">' + pays + '</div>' +
-      '<button type="button" class="primary" id="complete-sale" data-action="complete"' + disabled + '>Complete sale</button>' +
+      '<div class="pay" role="group" aria-label="Payment type">' + pays + '</div>' +
+      '<button type="button" class="primary" id="complete-sale" data-action="complete"' + disabled + '>Complete sale · ' + money(totals.total) + '</button>' +
     '</div>';
 }
 
 function cartLine(line) {
-  var fresh = line.id === lastAddedId ? ' is-new' : '';
+  var fresh = line.id === lastAddedId;
   var amount = lineCents(line.price, line.qty) / 100;
   return (
-    '<div class="line' + fresh + '">' +
+    '<div class="line' + (fresh ? ' is-new' : '') + '">' +
       '<div class="line-top">' +
         '<div class="line-name">' + esc(line.name) + '</div>' +
         '<div class="line-amt">' + money(amount) + '</div>' +
@@ -686,30 +701,30 @@ function renderOwner() {
       money(pays[p].total) + ' <span class="meta">(' + pays[p].count + ')</span></span></div>';
   }
   var topHtml = '';
-  if (!tops.length) topHtml = '<p class="empty">No sales yet today.</p>';
+  if (!tops.length) topHtml = '<p class="empty">No sales yet</p>';
   for (var t = 0; t < tops.length; t++) {
     topHtml += '<div class="split"><span class="grow">' + (t + 1) + '. ' + esc(tops[t].name) +
       '</span><span class="right">' + tops[t].qty + ' · ' + money(tops[t].revenue) + '</span></div>';
   }
   var lowHtml = '';
-  if (!low.length) lowHtml = '<p class="empty">Nothing is at its reorder point.</p>';
+  if (!low.length) lowHtml = '<p class="empty">None</p>';
   for (var i = 0; i < low.length; i++) {
-    lowHtml += '<div class="split"><span class="grow"><strong>' + esc(low[i].name) + '</strong><br><span class="meta">' +
-      esc(low[i].supplier) + ' · reorder at ' + low[i].reorderPoint + '</span></span><span class="right low">' +
+    lowHtml += '<div class="split"><span class="grow"><strong>' + esc(low[i].name) + '</strong><span class="meta">' +
+      esc(low[i].supplier) + '</span><span class="meta">Reorder at ' + low[i].reorderPoint + '</span></span><span class="right low">' +
       low[i].stock + ' on hand</span></div>';
   }
   var reorderHtml = '';
-  if (!groups.length) reorderHtml = '<p class="empty">No orders to send.</p>';
+  if (!groups.length) reorderHtml = '<p class="empty">None</p>';
   for (var g = 0; g < groups.length; g++) {
     reorderHtml += '<h3>' + esc(groups[g].supplier) + '</h3>';
     for (var n = 0; n < groups[g].items.length; n++) {
       var row = groups[g].items[n];
-      reorderHtml += '<div class="split"><span class="grow">' + esc(row.name) + '<br><span class="meta">' +
+      reorderHtml += '<div class="split"><span class="grow"><strong>' + esc(row.name) + '</strong><span class="meta">' +
         row.stock + ' on hand</span></span><span class="right">Order ' + row.reorderQty + '</span></div>';
     }
   }
   var recentHtml = '';
-  if (!sales.length) recentHtml = '<p class="empty">No sales yet today.</p>';
+  if (!sales.length) recentHtml = '<p class="empty">No sales yet</p>';
   var shown = sales.slice(0, 10);
   for (var s = 0; s < shown.length; s++) {
     var sale = shown[s];
@@ -727,24 +742,24 @@ function renderOwner() {
 
   document.getElementById('owner-body').innerHTML =
     '<div class="owner-stack">' +
-      '<div class="pair">' +
-        '<section class="card stat"><h2 class="h-label h-blue">Today’s sales</h2><p class="num">' + money(sumTotals(sales)) +
-          '</p><p class="meta">' + esc(prettyDate(new Date())) + '</p></section>' +
-        '<section class="card stat"><h2 class="h-label h-green">Sales</h2><p class="num">' + sales.length +
+      '<div class="stats">' +
+        '<section class="card stat"><h2 class="h-label">Today’s sales</h2><p class="num">' + money(sumTotals(sales)) +
+          '</p><p class="meta">' + esc(shortDate(new Date())) + '</p></section>' +
+        '<section class="card stat"><h2 class="h-label">Sales</h2><p class="num">' + sales.length +
           '</p><p class="meta">tickets today</p></section>' +
       '</div>' +
       '<div class="pair">' +
-        '<section class="card"><h2 class="h-label h-rose">Low stock</h2><p class="hint">At or below the reorder point.</p>' + lowHtml + '</section>' +
-        '<section class="card"><h2 class="h-label h-amber">Reorder list</h2><p class="hint">By supplier. The number to order is that item’s reorder quantity.</p>' + reorderHtml + '</section>' +
+        '<section class="card"><h2 class="h-label">Low stock</h2>' + lowHtml + '</section>' +
+        '<section class="card"><h2 class="h-label">Reorder</h2>' + reorderHtml + '</section>' +
       '</div>' +
       '<section class="card"><div class="summary-actions">' +
         '<button type="button" class="primary" data-action="summary">' + summaryLabel + '</button>' + copyBtn +
         '</div>' + pre + '</section>' +
       '<div class="pair">' +
-        '<section class="card"><h2 class="h-label h-amber">Payments</h2>' + payHtml + '</section>' +
-        '<section class="card"><h2 class="h-label h-green">Top sellers</h2>' + topHtml + '</section>' +
+        '<section class="card"><h2 class="h-label">Payments</h2>' + payHtml + '</section>' +
+        '<section class="card"><h2 class="h-label">Top sellers</h2>' + topHtml + '</section>' +
       '</div>' +
-      '<section class="card"><h2 class="h-label h-blue">Recent sales</h2>' + recentHtml + '</section>' +
+      '<section class="card"><h2 class="h-label">Recent sales</h2>' + recentHtml + '</section>' +
     '</div>';
 
   var summaryEl = document.getElementById('summary-text');
@@ -837,6 +852,7 @@ function addProduct(id, fromScan) {
   var qtyNow = line ? line.qty : 1;
   cartNote = product.name + ' · ' + qtyNow + ' in this sale';
   lastAddedId = id;
+  shouldReveal = true;
   banner = null;
   if (fromScan) setSearchValue('');
   save();
@@ -879,6 +895,7 @@ function changeQty(id, delta) {
   } else {
     line.qty = next;
     lastAddedId = id;
+    shouldReveal = true;
     cartNote = product.name + ' · ' + next + ' in this sale';
     banner = null;
   }
