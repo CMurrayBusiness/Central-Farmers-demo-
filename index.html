@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1524">
+  <title>Central Farmers Supply — Demo</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <h1>
+          <img class="logo" src="logo.svg" width="44" height="44" alt="">
+          <span class="store-name">Central Farmers Supply</span>
+          <span class="demo-pill">Demo</span>
+        </h1>
+        <p class="tagline"><span class="tagline-place">Greensburg, Kentucky</span><span class="tagline-note">Example data</span></p>
+      </div>
+      <div class="top-actions">
+        <div class="tabs" role="tablist" aria-label="Screens">
+          <button type="button" id="tab-checkout" role="tab" aria-selected="true" aria-controls="checkout" data-action="tab" data-view="checkout">Checkout</button>
+          <button type="button" id="tab-owner" role="tab" aria-selected="false" aria-controls="owner" data-action="tab" data-view="owner">Owner view</button>
+        </div>
+        <button type="button" id="reset-demo" class="text-btn" data-action="reset">Reset demo</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" role="status" hidden></div>
+
+    <section id="checkout" role="tabpanel" aria-labelledby="tab-checkout">
+      <div class="finder">
+        <h2 id="find-label" class="h-label">Items</h2>
+        <form id="search-form" autocomplete="off">
+          <input id="search" type="search" aria-labelledby="find-label" placeholder="Search or scan" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        </form>
+
+        <div class="scan-row">
+          <h2 class="h-label">Scan</h2>
+          <div id="scan-buttons" class="scan-buttons"></div>
+        </div>
+
+        <h2 id="results-heading" class="h-label" hidden>Matches</h2>
+        <div id="results" class="results"></div>
+      </div>
+      <div id="cart" class="cart-card" aria-live="polite"></div>
+    </section>
+
+    <section id="owner" role="tabpanel" aria-labelledby="tab-owner" hidden>
+      <div id="owner-body"></div>
+    </section>
+
+    <footer class="page-foot">
+      <button type="button" class="text-btn" data-action="reset">Reset demo</button>
+    </footer>
+  </div>
+
+  <div id="mobile-bar" class="mobile-bar" hidden>
+    <p id="mobile-total"></p>
+    <button type="button" data-action="jump">View cart</button>
+  </div>
+
+  <noscript>
+    <p class="wrap">This demo needs JavaScript. It still runs from this folder with no internet after that.</p>
+  </noscript>
+  <script src="app.js"></script>
+</body>
+</html>
