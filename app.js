@@ -399,7 +399,7 @@ function buildSummary() {
   lines.push('Greensburg, Kentucky');
   lines.push('End-of-day summary');
   lines.push(prettyDate(new Date()));
-  lines.push('Demo — example data, not the real register');
+  lines.push('Demo — example data');
   lines.push('');
   lines.push('SALES TODAY');
   lines.push(sales.length + (sales.length === 1 ? ' sale' : ' sales'));
@@ -553,6 +553,12 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
+function label(name) {
+  return esc(name)
+    .replace(/(\d+)\s+(lb|oz|gal|inch|pack)\b/gi, '$1&nbsp;$2')
+    .replace(/\bcu\s+ft\b/gi, 'cu&nbsp;ft');
+}
+
 /* ---------- draw ---------- */
 
 function render() {
@@ -626,7 +632,7 @@ function resultButton(product) {
   return (
     '<button type="button" class="result" data-action="add" data-id="' + esc(product.id) + '"' + disabled + '>' +
       '<span class="info">' +
-        '<span class="name">' + esc(product.name) + pill + '</span>' +
+        '<span class="name">' + label(product.name) + pill + '</span>' +
         '<span class="meta">' + esc(product.brand) + ' · ' + esc(product.category) +
           ' · <span class="stock' + stockClass + '">' + stockText + '</span></span>' +
       '</span>' +
@@ -672,7 +678,7 @@ function cartLine(line) {
   return (
     '<div class="line' + (fresh ? ' is-new' : '') + '">' +
       '<div class="line-top">' +
-        '<div class="line-name">' + esc(line.name) + '</div>' +
+        '<div class="line-name">' + label(line.name) + '</div>' +
         '<div class="line-amt">' + money(amount) + '</div>' +
       '</div>' +
       '<div class="line-bot">' +
@@ -703,13 +709,13 @@ function renderOwner() {
   var topHtml = '';
   if (!tops.length) topHtml = '<p class="empty">No sales yet</p>';
   for (var t = 0; t < tops.length; t++) {
-    topHtml += '<div class="split"><span class="grow">' + (t + 1) + '. ' + esc(tops[t].name) +
+    topHtml += '<div class="split"><span class="grow">' + (t + 1) + '. ' + label(tops[t].name) +
       '</span><span class="right">' + tops[t].qty + ' · ' + money(tops[t].revenue) + '</span></div>';
   }
   var lowHtml = '';
   if (!low.length) lowHtml = '<p class="empty">None</p>';
   for (var i = 0; i < low.length; i++) {
-    lowHtml += '<div class="split"><span class="grow"><strong>' + esc(low[i].name) + '</strong><span class="meta">' +
+    lowHtml += '<div class="split"><span class="grow"><strong>' + label(low[i].name) + '</strong><span class="meta">' +
       esc(low[i].supplier) + '</span><span class="meta">Reorder at ' + low[i].reorderPoint + '</span></span><span class="right low">' +
       low[i].stock + ' on hand</span></div>';
   }
@@ -719,7 +725,7 @@ function renderOwner() {
     reorderHtml += '<h3>' + esc(groups[g].supplier) + '</h3>';
     for (var n = 0; n < groups[g].items.length; n++) {
       var row = groups[g].items[n];
-      reorderHtml += '<div class="split"><span class="grow"><strong>' + esc(row.name) + '</strong><span class="meta">' +
+      reorderHtml += '<div class="split"><span class="grow"><strong>' + label(row.name) + '</strong><span class="meta">' +
         row.stock + ' on hand</span></span><span class="right">Order ' + row.reorderQty + '</span></div>';
     }
   }
@@ -730,11 +736,12 @@ function renderOwner() {
     var sale = shown[s];
     var blurb = [];
     for (var L = 0; L < sale.lines.length; L++) {
-      blurb.push(sale.lines[L].name + ' × ' + sale.lines[L].qty);
+      blurb.push(label(sale.lines[L].name) + ' × ' + sale.lines[L].qty);
     }
-    recentHtml += '<div class="sale"><div class="split"><span>' + esc(prettyTime(sale.at)) + ' · ' +
-      esc(paymentLabel(sale.payment)) + '</span><span class="right"><span class="meta">' + esc(sale.id) +
-      '</span> ' + money(sale.total) + '</span></div><p class="meta sale-items">' + esc(blurb.join(', ')) + '</p></div>';
+    recentHtml += '<div class="sale"><div class="split"><span class="grow"><span>' + esc(prettyTime(sale.at)) +
+      '</span><span class="meta">' + esc(paymentLabel(sale.payment)) + ' · ' + esc(sale.id) +
+      '</span></span><span class="right">' + money(sale.total) + '</span></div><p class="meta sale-items">' +
+      blurb.join(', ') + '</p></div>';
   }
   var summaryLabel = summaryOpen ? 'Hide end-of-day summary' : 'End-of-day summary';
   var copyBtn = summaryOpen ? '<button type="button" class="ghost" id="copy-summary" data-action="copy">Copy</button>' : '';
@@ -746,7 +753,7 @@ function renderOwner() {
         '<section class="card stat"><h2 class="h-label">Today’s sales</h2><p class="num">' + money(sumTotals(sales)) +
           '</p><p class="meta">' + esc(shortDate(new Date())) + '</p></section>' +
         '<section class="card stat"><h2 class="h-label">Sales</h2><p class="num">' + sales.length +
-          '</p><p class="meta">tickets today</p></section>' +
+          '</p><p class="meta">tickets</p></section>' +
       '</div>' +
       '<div class="pair">' +
         '<section class="card"><h2 class="h-label">Low stock</h2>' + lowHtml + '</section>' +
